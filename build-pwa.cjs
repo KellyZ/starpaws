@@ -3,7 +3,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const crypto = require('node:crypto')
 const base = path.join(__dirname,'dist')
-const paths = ['index.html','island.webmanifest','island.css','adventure.css','isles.css','camera.css','offline.css','words.js','engine.js','media.js','adventure.js','fables.js','playground.js','studio.js','flight.js','camera.js','expedition.js','island.js','offline.js']
+const paths = ['index.html','update.html','island.webmanifest','island.css','adventure.css','isles.css','camera.css','offline.css','words.js','engine.js','media.js','adventure.js','fables.js','playground.js','studio.js','flight.js','camera.js','expedition.js','island.js','offline.js']
 for (const [dir,pattern] of [['art',/^[a-z0-9-]+\.(webp|png)$/],['sounds',/^[a-z0-9]+\.mp3$/]]) {
   for (const f of fs.readdirSync(path.join(base,dir)).sort()) {
     if (pattern.test(f)) paths.push(dir+'/'+f)

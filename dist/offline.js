@@ -9,7 +9,8 @@
   const channel='island-offline'
   const root=new URL('./',location.href).href
   const script=new URL('sw.js',root).href
-  const ourWorker=w=>w&&w.scriptURL===script
+  // A manual refresh uses a fresh script URL under the same registration and scope.
+  const ourWorker=w=>w&&w.scriptURL.split('?')[0]===script
   const badge=document.createElement('button'),sheet=document.createElement('dialog')
   badge.type='button';badge.id='offline-chip'
   badge.setAttribute('aria-haspopup','dialog')
@@ -45,7 +46,7 @@
   let state='loading',timeout,loading=false,repaired=false,waiting=false
   function updateAvailable(){
     waiting=true;updateNote.hidden=false
-    updateNote.textContent='新版已经下载好。关闭这个网站的所有标签页和游戏窗口，重新打开就能更新。无需删除主屏幕图标。'
+    updateNote.textContent='新版已下载。回到地图，点右上角「设置」里的「强制刷新」，就能切换到新版。'
     if(state==='ready')render('ready')
   }
   function track(reg){
@@ -94,7 +95,11 @@
     const live=event.source===sw.controller
     if(m.state==='ready'){
       if(live){
-        if(typeof m.version==='string')versionText.textContent=' · '+m.version.slice(0,8)
+        if(typeof m.version==='string'){
+          versionText.textContent=' · '+m.version.slice(0,8)
+          const settingVersion=document.getElementById('game-version')
+          if(settingVersion)settingVersion.textContent=versionText.textContent
+        }
         render('ready',m.done,m.total,m.bytes)
       }
       else if(!sw.controller)sw.ready.then(()=>request())

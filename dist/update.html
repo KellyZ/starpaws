@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a7e4fa">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>更新游戏 · 星语萌宠岛</title>
+<link rel="icon" href="art/icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="art/icon-180.png">
+<link rel="manifest" href="island.webmanifest">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#94d9f3 url('art/atlas.webp') center/cover fixed;
+  color:#4f394e;font:600 clamp(16px,1.8vw,21px)/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+main{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;
+  background:#18385b52;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+section{background:linear-gradient(#fff3f8,#fff 48%,#fffbef);border:4px solid white;
+  box-shadow:0 6px 0 #f5ce94,0 12px 40px #4b224752;border-radius:36px;
+  padding:clamp(16px,3vh,32px) clamp(18px,5vw,56px) 24px;width:min(92vw,600px);text-align:center}
+img{width:clamp(78px,20vh,158px);height:clamp(78px,20vh,158px);object-fit:contain}
+h1{color:#a32c56;margin:.1em 0 .25em;font-size:1.55em}
+p{margin:0;text-wrap:pretty}
+progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:18px;
+  background:#e2f3fa;border:0;border-radius:18px;overflow:hidden;margin:1em auto}
+progress::-webkit-progress-bar{background:#e2f3fa}
+progress::-webkit-progress-value{background:linear-gradient(90deg,#24b3b0,#69d3bf);border-radius:18px}
+progress::-moz-progress-bar{background:#24b3b0;border-radius:18px}
+small{display:block;margin:.8em 0;color:#78586a}
+footer{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:.8em}
+a,button{touch-action:manipulation;font:inherit;cursor:pointer;min-height:46px;border-radius:28px;
+  display:inline-flex;align-items:center;justify-content:center;padding:.4em 1em;white-space:nowrap}
+a{color:#216b76;text-decoration:none;background:#e7f7f8}
+button{border:0;color:white;background:#be3563}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main><section>
+  <img src="art/kitten.webp" alt="">
+  <div role="status" aria-live="polite">
+    <h1>正在检查新版</h1>
+    <p id="detail">请保持联网，完成后会自动回到地图。</p>
+  </div>
+  <progress aria-label="刷新进度" max="100"></progress>
+  <small>宠物、星星和默写记录都会保留。</small>
+  <footer><a href="./">回到游戏</a><button type="button" hidden>再试一次</button></footer>
+  <noscript>请开启浏览器的 JavaScript 后重试。</noscript>
+</section></main>
+<script>
+// Older workers serve the same cached homepage even with a new query string.
+// This separate path can bootstrap an update without deleting any site data.
+;(()=>{
+  const sw=navigator.serviceWorker,root=new URL('./',location.href)
+  const title=document.querySelector('h1'),detail=document.querySelector('#detail')
+  const progress=document.querySelector('progress'),retry=document.querySelector('button')
+  const channel='island-offline'
+  let target='',revision='',timer,finished=false
+  function fail(message){
+    if(finished)return
+    finished=true;clearTimeout(timer)
+    title.textContent='这次没能刷新'
+    detail.textContent=message||'请检查网络和储存空间，也可以先回到游戏。'
+    retry.hidden=false;progress.hidden=true
+  }
+  function deadline(){
+    clearTimeout(timer)
+    timer=setTimeout(()=>fail('下载有些慢，请联网后重试。'),90000)
+  }
+  function status(){
+    if(!finished&&sw.controller?.scriptURL===target)sw.controller.postMessage({channel,action:'status'})
+  }
+  function receive(event){
+    const m=event.data
+    if(finished||!target||event.source?.scriptURL!==target||m?.channel!==channel)return
+    if(m.version!==revision)return fail('新版本正在发布，请稍后再试。')
+    if(m.state==='failed'||m.state==='incomplete')return fail()
+    if(m.state==='loading'){
+      deadline()
+      progress.value=Math.min(99,Math.floor(100*m.done/m.total))
+      title.textContent='正在刷新游戏　'+progress.value+'%'
+      detail.textContent='正在核对地图、图片和发音，请保持联网。'
+    }
+    if(m.state==='ready'&&sw.controller===event.source&&m.done===m.total){
+      finished=true;clearTimeout(timer)
+      progress.value=100;title.textContent='刷新成功'
+      detail.textContent='版本 '+revision.slice(0,8)+' 已就绪，马上回到地图。'
+      setTimeout(()=>location.replace(root.href),1000)
+    }
+  }
+  async function start(){
+    if(!isSecureContext||!sw||!window.caches)return fail('请用 Safari 或支持离线游戏的浏览器打开 HTTPS 网址。')
+    if(navigator.onLine===false)return fail('当前没有网络。请联网后再刷新。')
+    const stamp=Date.now()
+    deadline()
+    try{
+      // sw.js is outside the offline file list, including in the first release.
+      // Read its revision as text, never run the response in the page.
+      const url=new URL('sw.js',root)
+      url.searchParams.set('check',stamp)
+      const response=await fetch(url,{cache:'no-store',credentials:'same-origin'})
+      if(!response.ok)throw Error('offline')
+      revision=/^const REVISION="([a-f0-9]{16})"/m.exec(await response.text())?.[1]
+      if(finished||!revision)return fail()
+      url.search='?refresh='+revision+'-'+stamp
+      target=url.href
+      sw.addEventListener('message',receive)
+      sw.addEventListener('controllerchange',status)
+      const reg=await sw.register(target,{scope:root.href,updateViaCache:'none'})
+      const worker=[reg.installing,reg.waiting,reg.active].find(w=>w?.scriptURL===target)
+      if(!worker)return fail()
+      function changed(){
+        if(worker.state==='redundant')fail()
+        if(worker.state==='activated')status()
+      }
+      worker.addEventListener('statechange',changed)
+      changed()
+    }catch{fail()}
+  }
+  retry.onclick=()=>location.reload()
+  start()
+})()
+</script>
+</body>
+</html>

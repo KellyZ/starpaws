@@ -24,6 +24,7 @@ function asset(name) {
 const art=(name,cls='',alt='')=>`<img class="${cls}" src="${asset(name)}" alt="${alt}" draggable="false">`
 const act=(action,cls,content,label='',other='')=>`<button type="button" data-do="${action}" class="${cls}" ${label?'aria-label="'+label+'"':''} ${other}>${content}</button>`
 const svg={
+  refresh:'<path d="M21 11a9 9 0 1 0-2.4 7.2M21 4v7h-7"/>',
   camera:'<path d="M3 6.8h4l1.5-3h7l1.5 3h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.2" r="4"/><path d="M18.4 10h.1"/>',
   sound:'<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
   mute:'<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="m16 10 5 5m0-5-5 5"/>',
@@ -681,7 +682,11 @@ function settings(){
     ...p.compact?[]:[['alpha','ABC 字母顺序',p.alpha?'关闭后使用 QWERTY 排列':'开启后按字母表排列']],
     ['music','花园音乐','轻轻的八音盒伴奏']
   ]
-  pop('游戏设置',`<div class="scroll">
+  const version=document.querySelector('.version-label span')?.textContent||''
+  pop('游戏设置',`<div class="game-update">
+    <div>精灵成长篇<span id="game-version">${safe(version)}</span><small>刷新会保留宠物和学习进度</small></div>
+    ${act('refresh','refresh-game',icon('refresh')+'强制刷新','强制刷新')}
+    </div><div class="scroll">
     ${opts.map(([k,label,info])=>act('set:'+k,'preference',
       `<span>${label}<small>${info}</small></span><i class="switch ${p[k]?'active':''}"></i>`,label,`role="switch" aria-checked="${p[k]}"`)).join('')}
     <p class="fine">${persistent?'进度只保存在这里。请用同一设备和入口继续玩。':'浏览器未允许保存，本次进度可能丢失。'}</p>
@@ -979,6 +984,11 @@ document.addEventListener('click',ev=>{
     case 'self':judge(v==='yes'?'ok':'wrong');break
     case 'stars':pets(partners.find(x=>x.cost>p.stars)?.id??p.pet);break
     case 'settings':settings();break
+    case 'refresh':
+      if(navigator.onLine===false){toast('请联网后再刷新，当前游戏还可以继续玩。');break}
+      if(!persistent){toast('进度暂时无法保存，请检查储存空间后再刷新。');break}
+      location.replace('./update.html')
+      break
     case 'set':preference(v);break
     case 'pets':pets(view==='prize'?p.history[0].unlocked.at(-1):p.pet);break
     case 'pet':pets(i);break
