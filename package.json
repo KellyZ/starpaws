@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node build-pwa.cjs && npm test",
-    "test": "node --test test.cjs pwa.test.cjs web-adventure.test.cjs",
+    "test": "node --test test.cjs pwa.test.cjs web-adventure.test.cjs isles.test.cjs",
     "dev": "node build-pwa.cjs && wrangler dev",
     "check": "node build-pwa.cjs --check && npm test && wrangler deploy --dry-run"
   },

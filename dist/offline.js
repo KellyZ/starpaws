@@ -28,6 +28,8 @@
   sheet.innerHTML='<header class="sheet-head"><h2 id="offline-title">'+(standalone?'离线游戏':'添加到主屏幕')+'</h2></header>'+
     '<div class="scroll"><div class="offline-summary"><img src="art/icon-180.png" alt=""><div><strong role="status"></strong><p></p></div></div>'+
     '<div class="offline-steps">'+steps+'</div>'+
+    '<p class="version-label">星语萌宠岛 · 精灵成长篇<span></span></p>'+
+    '<p id="update-note" role="status" hidden></p>'+
     '<p class="fine">进度只存在本机。主屏幕和 Safari 的进度可能不同，请固定从同一个图标进入。</p></div>'+
     '<footer><button class="secondary" type="button" hidden>重新准备</button><button class="primary" type="button" autofocus>知道了</button></footer>'
   document.body.append(badge,sheet)
@@ -39,7 +41,22 @@
     const box=sheet.getBoundingClientRect()
     if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)sheet.close()
   })
-  let state='loading',timeout,loading=false,repaired=false
+  const versionText=sheet.querySelector('.version-label span'),updateNote=sheet.querySelector('#update-note')
+  let state='loading',timeout,loading=false,repaired=false,waiting=false
+  function updateAvailable(){
+    waiting=true;updateNote.hidden=false
+    updateNote.textContent='新版已经下载好。关闭这个网站的所有标签页和游戏窗口，重新打开就能更新。无需删除主屏幕图标。'
+    if(state==='ready')render('ready')
+  }
+  function track(reg){
+    if(!reg||reg.scope!==root)return
+    if(reg.waiting&&sw.controller)updateAvailable()
+    const watch=w=>w?.addEventListener('statechange',()=>{
+      if(w.state==='installed'&&sw.controller&&w!==sw.controller)updateAvailable()
+    })
+    watch(reg.installing)
+    reg.addEventListener('updatefound',()=>watch(reg.installing))
+  }
   function render(next,done=0,total=0,bytes=0){
     state=next
     clearTimeout(timeout)
@@ -47,7 +64,7 @@
       ready:'离线就绪',failed:'离线未就绪',insecure:'需要 HTTPS',unsupported:'仅可在线玩',
       loading:total?'准备离线 '+Math.min(99,Math.floor(100*done/total))+'%':'准备离线…'
     }[state]
-    const label=adding&&state==='ready'?'添加到主屏幕':title
+    const label=waiting&&state==='ready'?'新版已就绪':adding&&state==='ready'?'添加到主屏幕':title
     const symbol=adding&&state==='ready'?'add':state==='loading'?'loading':state==='ready'?'ready':'failed'
     badge.innerHTML=icon(symbol)+'<span>'+label+'</span>'
     badge.dataset.state=state
@@ -76,7 +93,10 @@
     if(m?.channel!==channel||!ourWorker(event.source))return
     const live=event.source===sw.controller
     if(m.state==='ready'){
-      if(live)render('ready',m.done,m.total,m.bytes)
+      if(live){
+        if(typeof m.version==='string')versionText.textContent=' · '+m.version.slice(0,8)
+        render('ready',m.done,m.total,m.bytes)
+      }
       else if(!sw.controller)sw.ready.then(()=>request())
       return
     }
@@ -95,8 +115,12 @@
     loading=true
     render('loading')
     try{
-      if(request('status'))return
+      if(request('status')){
+        sw.getRegistration?.(root).then(track).catch(()=>{})
+        return
+      }
       const registration=await sw.register(script,{scope:root,updateViaCache:'none'})
+      track(registration)
       const w=registration.installing||registration.waiting
       w?.addEventListener('statechange',()=>{
         if(w.state==='redundant'&&!ourWorker(sw.controller))render('failed')

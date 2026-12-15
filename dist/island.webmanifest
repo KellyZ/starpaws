@@ -3,7 +3,7 @@
   "lang": "zh-CN",
   "name": "星语萌宠岛",
   "short_name": "星语萌宠岛",
-  "description": "和奶糖一起听英文、拼泡泡、练默写，解锁六只萌宠。",
+  "description": "和萌宠一起探索三座小岛，孵精灵、布置小屋，在故事里听英语、玩拼字、写回信。",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

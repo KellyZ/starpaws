@@ -28,7 +28,8 @@ async function validatedFetch(url) {
     if(!body.byteLength)throw Error('Empty file')
     if(url===ROOT){
       const markup=new TextDecoder().decode(body)
-      if(!markup.includes('id="world"')||!markup.includes('src="offline.js"'))throw Error('Missing game')
+      if(!markup.includes('id="world"')||!markup.includes('src="offline.js"')||
+        !markup.includes('src="expedition.js"')||!markup.includes('href="isles.css"'))throw Error('Missing game')
     } else {
       const expected=items.get(url)
       const actual=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',body))))

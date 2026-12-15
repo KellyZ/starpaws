@@ -59,7 +59,7 @@ const media = (() => {
     function backup(){
       if(!active())return
       if(window.speechSynthesis){
-        const fallback=letter?alphabetNames[id.charCodeAt(0)-97]:window.IslandAdventure?.scriptText(id)
+        const fallback=letter?alphabetNames[id.charCodeAt(0)-97]:window.IslandFables?.phrases[id]||window.IslandAdventure?.scriptText(id)
         const v=new SpeechSynthesisUtterance(IslandWords.words[id]?.en||fallback||String(id))
         v.lang='en-US';v.rate=rate*.85;v.onend=end;v.onerror=end
         window.speechSynthesis.speak(v)
@@ -126,6 +126,11 @@ const media = (() => {
     if(typeof t==='number') {note(t,0,.09);note(t*2,.012,.028);return}
     t.forEach((f,i)=>note(f,i*.092,type==='key'||type==='tap'?.025:.06,t.length===1?.14:.55))
   }
+  function chime(i){
+    const f=[523.25,587.33,659.26,698.46,783.99,880,987.77,1046.5][i]
+    if(!f)return
+    note(f,0,.104,1.2);note(f*2,0,.038,.83);note(f*3,.008,.017,.48)
+  }
   function music(){
     clearInterval(musicTimer)
     if(!prefs().sound||!prefs().music||document.hidden)return
@@ -133,7 +138,7 @@ const media = (() => {
     const freq=m=>440*2**((m-69)/12)
     musicTimer=setInterval(()=>{
       const m=melody++%phrase.length
-      if(playing||document.hidden)return
+      if(playing||document.hidden||document.querySelector('.concert'))return
       if(phrase[m])note(freq(phrase[m]),0,.018,1.05)
       if(m%4===0)note(freq([48,45,41,43,48,45,41,43][m/4]),0,.017,1.7)
     },390)
@@ -141,5 +146,5 @@ const media = (() => {
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop(); music()})
   document.addEventListener('pointerdown',unlock,{passive:true})
   document.addEventListener('keydown',unlock)
-  return {unlock,stop,speak,enqueue,queued:()=>inSequence,fx,music,preload}
+  return {unlock,stop,speak,enqueue,queued:()=>inSequence,fx,music,preload,chime}
 })()

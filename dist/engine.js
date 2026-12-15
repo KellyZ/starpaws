@@ -76,7 +76,7 @@ const IslandEngine = (({words,levels,partners,lesson,range})=>{
     if(b.join('')===a.join('')) b.push(b.shift())
     return b
   }
-  function makeRound(p,{group=-1,ids,title,mode='keys',warm=false,clue='both',adventure=false}={}) {
+  function makeRound(p,{group=-1,ids,title,mode='keys',warm=false,clue='both',adventure=false,mail=null}={}) {
     const base=ids||lesson(group)
     const first=warm?base.map(id=>({id,type:'warm'})):[]
     let cards=shuffle(base).map(id=>({id,type:'main'}))
@@ -84,7 +84,7 @@ const IslandEngine = (({words,levels,partners,lesson,range})=>{
       const weak=needing(p,range(30)).filter(id=>!base.includes(id))
       pick(p,weak,2).forEach((id,i)=>cards.splice(2+3*i,0,{id,type:'old'}))
     }
-    return {group,title:title||levels[group],mode,clue,adventure,base,
+    return {group,title:title||levels[group],mode,clue,adventure,mail,base,
       cards:[...first,...cards],pos:0,results:[],earned:0,startStars:p.stars,
       turn:null,phase:warm?'warm':'quiz',start:Date.now()}
   }
@@ -147,7 +147,7 @@ const IslandEngine = (({words,levels,partners,lesson,range})=>{
       p.day=key
     }
     p.snacks+=1
-    const summary={title:s.title,group:s.group,adventure:s.adventure,mode:s.mode,clue:s.clue,
+    const summary={title:s.title,group:s.group,adventure:s.adventure,mode:s.mode,clue:s.clue,mail:s.mail,
       time:now,correct,total,misses,extra,earned:s.earned,firstCrown,earnedCharm,newCharm,
       unlocked:partners.filter(a=>a.cost>s.startStars&&a.cost<=p.stars).map(a=>a.id),
       results:s.results.filter(r=>r.type!=='warm')}

@@ -24,6 +24,7 @@ function asset(name) {
 const art=(name,cls='',alt='')=>`<img class="${cls}" src="${asset(name)}" alt="${alt}" draggable="false">`
 const act=(action,cls,content,label='',other='')=>`<button type="button" data-do="${action}" class="${cls}" ${label?'aria-label="'+label+'"':''} ${other}>${content}</button>`
 const svg={
+  camera:'<path d="M3 6.8h4l1.5-3h7l1.5 3h4a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.2" r="4"/><path d="M18.4 10h.1"/>',
   sound:'<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
   mute:'<path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/><path d="m16 10 5 5m0-5-5 5"/>',
   cog:'<path fill="currentColor" fill-rule="evenodd" stroke-width=".6" d="M10 1h4l.8 2.5 2 .9 2.5-1.1L22 6l-1.1 2.5.7 1.6L24 11v3l-2.5 1-.7 1.6L22 19l-3 2.5-2.4-1-1.9.8L14 24h-4l-.9-2.7-1.8-.8-2.6 1L2 18.8l1-2.5-.8-1.9L0 14v-3l2.4-1 .8-1.8L2 5.7 5 3l2.2 1.3 2-.9z M16.5 12.4a4.5 4.5 0 1 0-9 0 4.5 4.5 0 1 0 9 0"/>',
@@ -65,6 +66,7 @@ function stage(name,html,keepVoice=false) {
   clearTimeout(timer)
   if(!keepVoice)media.stop()
   guide.release()
+  trip.leave()
   view=name.split(' ')[0]
   world.className=name
   world.innerHTML=html;world.scrollTop=0
@@ -103,31 +105,9 @@ const badge=(id)=>`<span class="status s${p.records[id]?.retry?'weak':p.records[
 const passed=()=>p.best.filter(v=>v>=4).length
 const hasCharm=g=>g<7?p.best[g]>=4:p.extraBest[g-7]>=4
 const charmCount=()=>range(9).filter(hasCharm).length
-const locs=[[48.6,77.6],[21.4,62],[43,51.6],[70.4,45.4],[46.8,35.8],[62,30.5],[78.5,27.4]]
-const avatarLocs=[[64,79.9],[32.65,70],[56.3,66],[84,56],[33.8,45],[58.5,55],[91.2,37]]
-const coords=([x,y])=>`--x:${x}%;--y:${y}%`
 function home(){
   dismiss()
-  const next=E.recommend(p), pos=s()?.adventure?s().group:next, weak=E.needing(p).length
-  const nodes=locs.map((xy,i)=>act('level:'+i,'node '+(i===pos?'current ':p.best[i]>=4?'passed ':'')+'n'+i,
-    `<span class="coin"><b>${i+1}</b></span>${p.best[i]?`<span class="tokens">${art('star')}${p.best[i]}/5</span>`:''}${hasCharm(i)?art('charm'+i,'cleared-pin'):i===6?art('crown','node-crown'):''}`,
-    `第 ${i+1} 关 ${levels[i]}${p.best[i]?' 最高 '+p.best[i]+' 题正确':''}`,`style="${coords(xy)}"`)).join('')
-  const nav=(action,img,text,n=0)=>act(action,'dock-item',art(img)+`<span>${text}</span>${n?`<em>${n}</em>`:''}`,text)
-  const cta=s()?'继续游戏':passed()===7?'再玩一轮':p.history.length?'继续冒险':'开始冒险'
-  const sky=range(14).map(i=>`<i class="spark" style="--sx:${(i*53+19)%91+3}%;--sy:${(i*23+7)%72+13}%;--d:${-i*.41}s"></i>`).join('')
-  stage('map',`<div class="scenery"></div><div class="sparkles">${sky}</div>
-    <h1 class="title">${art('logo','','星语萌宠岛')}</h1>
-    <div class="map-top">
-      ${act('report','profile',`<div class="portrait">${art(pet().img)}</div><div><b>${pet().name} ${icon('heart')}</b><span>已过 ${passed()} / 7 关</span></div>`,'学习记录，已过 '+passed()+' 关')}
-      <div class="tools">${starMeter()}${soundButton()}${act('settings','round',icon('cog'),'设置')}</div>
-    </div>
-    <div class="mini-game">${nav('moon','chest','翻翻乐')}</div>
-    <div class="mini-game passport">${nav('album','charm8','探险册')}</div>
-    <nav class="island-path" aria-label="选择关卡">${nodes}</nav>
-    ${act('pat','hero-pet at'+pos,art(pet().img,'pet-look')+`<span class="travel-line">${s()?'接着玩吧！':charmCount()===9?'去哪儿玩呢？':passed()===7?'一起集齐徽章吧！':'去'+levels[pos]+'吧！'}</span>`,'摸摸'+pet().name,`style="${coords(avatarLocs[pos])}"`)}
-    <div class="dock"><div>${nav('pets','house','萌宠屋')}${nav('book','book','单词书')}</div>
-      ${act('start','start',icon('play')+cta,cta)}
-      <div>${nav('review','pad','错题本',weak)}${nav('test','cup','默写挑战')}</div></div>`)
+  trip.map()
   if(!persistent)toast('暂时无法保存进度，请检查储存空间')
 }
 function album(){
@@ -137,7 +117,7 @@ function album(){
   pop('萌宠探险册　'+charmCount()+' / 9',`
     <div class="album-lead">${art(pet().img)}<p>${charmCount()===9?'九枚徽章收齐啦！想再去哪儿玩？':'每站独立写对 4 题，就能点亮一枚徽章。'}<br>${charmCount()===9?'点亮过的地方也能再去。':passed()===7?'还有两座彩蛋小岛可以探索。':'集齐前七枚，去城堡戴上皇冠！'}</p></div>
     <div class="stamp-book">${items}</div>
-    <footer>${act('close','secondary','回地图')}${act('start','primary',s()?'接着玩':'跟'+pet().name+'出发')}</footer>`,'wide album')
+    <footer>${act('close','secondary','回地图')}${act('course','primary',s()?'接着玩':'跟'+pet().name+'出发')}</footer>`,'wide album')
 }
 function pat(el){
   media.fx('pet');burst(el,7,true)
@@ -205,7 +185,13 @@ const word=()=>words[current().id]
 const turnData=()=>s().turn
 const isWarm=()=>current().type==='warm'
 const byHand=()=>s().mode==='hand'
-const guide=A.create({art,asset,act,icon,pet,burst,save,getTurn:()=>s()?.turn,finish:goSpell})
+const guide=A.create({art,asset,act,icon,pet,burst,save,
+  getTurn:()=>view==='encounter'?trip.role():s()?.turn,
+  finish:()=>view==='encounter'?trip.action('completeRole'):goSpell()})
+const trip=IslandExpedition({
+  world,sheet,p,art,act,icon,asset,pet,burst,save,toast,stage,pop,dismiss,starMeter,soundButton,
+  passed,charmCount,guide,home,turn,moon,startRound,reduced,safe
+})
 function goSpell(){
   if(!$('.quest')||!s()?.turn?.visit)return
   const alreadySpoken=turnData().visit.done
@@ -656,9 +642,11 @@ function showSample(){
   turnData().face=true;save();renderTurn();media.speak(word().id)
 }
 function shownResult(r) {
+  if(r.mail!=null)return '回信默写'
   return r.mode==='hand'?'手写自评':r.adventure?'闯关默写':'独立默写'
 }
 function celebrate(summary){
+  if(summary.mail!=null)return trip.receipt(summary)
   const a=summary,perfect=a.correct===a.total,pass=a.adventure&&a.correct>=4
   const next=a.adventure?(a.group+1)%7:0
   const again=a.results.filter(r=>r.type==='main').map(r=>r.id)
@@ -813,6 +801,8 @@ function report(){
     <h3>期末范围</h3>
     <div class="pair statline"><span>掌握单词 <b>${m.filter(w=>!w.sentence).length} / 30</b></span><span>掌握句子 <b>${m.filter(w=>w.sentence).length} / 5</b></span><span>键盘写对 <b>${acc} / ${total} 次</b></span></div>
     <p class="fine">连续两次独立写对记为掌握。键盘次数包含加练。手写由孩子或家长核对，不计入掌握数。</p>
+    <h3>岛上足迹</h3>
+    <p class="fine">完成故事 ${IslandFables.count(p.isles)} / 15　发现彩蛋 ${p.isles.trails.reduce((n,t)=>n+t.discoveries.length,0)} / 9。找物、游戏拼字和情境互动只算探索。独立回信按默写规则计分。</p>
     <h3>最近的练习</h3>
     ${p.history.length?p.history.map((h,i)=>act('details:'+i,'record',
       `<div><strong>${safe(h.title)}</strong><small>${new Date(h.time).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${shownResult(h)}</small></div><b>${h.correct} / ${h.total}</b><span>看详情</span>`)).join(''):
@@ -954,12 +944,14 @@ document.addEventListener('click',ev=>{
   if(!el||el.disabled)return
   media.unlock()
   const [action,...args]=el.dataset.do.split(':'),v=args[0],i=Number(v)
+  if(action==='isle'){trip.action(...args);return}
   if(!['bubble','key','voice','pat','sound','slow','submit','next','feed','pick','guide','repeatLine','dragTool','trace'].includes(action))media.fx('tap')
   switch(action){
     case 'close':dismiss(true);break
     case 'home':save();home();break
     case 'sound':toggleSound();break
-    case 'start':s()?turn():adventure(E.recommend(p));break
+    case 'start':s()?turn():trip.action('go');break
+    case 'course':s()?turn():adventure(E.recommend(p));break
     case 'album':album();break
     case 'level':level(i);break
     case 'adventure':adventure(i);break
@@ -970,7 +962,7 @@ document.addEventListener('click',ev=>{
     case 'voice':media.speak(i,p.slow,true);break
     case 'pause':pause();break
     case 'pick':case 'guide':case 'repeatLine':case 'dragTool':guide.action(action,i,el);break
-    case 'goSpell':goSpell();break
+    case 'goSpell':view==='encounter'?trip.action('completeRole'):goSpell();break
     case 'trace':trace();break
     case 'bubble':bubble(i,el);break
     case 'skipWarm':skipWarm();break
