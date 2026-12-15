@@ -92,6 +92,28 @@ test('badges count complete independent stages. A review, a single word or traci
   assert.deepEqual(p.best,Array(7).fill(5))
   assert.deepEqual(p.extraBest,[5,5])
 })
+test('new profiles and legacy saves default to slow speech, explicit speed choices survive reload',()=>{
+  assert.equal(E.initial().slow,true)
+  assert.equal(E.restore(null).slow,true)
+  const legacy=E.initial()
+  delete legacy.speedChosen
+  legacy.sound=false
+  legacy.keyVoice=true
+  legacy.slow=false
+  legacy.stars=42
+  legacy.records[0]={row:2}
+  const migrated=E.restore(legacy)
+  assert.equal(migrated.slow,true)
+  assert.equal(migrated.sound,false)
+  assert.equal(migrated.keyVoice,true)
+  assert.equal(migrated.stars,42)
+  assert.deepEqual(migrated.records,legacy.records)
+  assert.equal(legacy.slow,false)
+  for(const slow of [false,true]){
+    const chosen={...migrated,slow,speedChosen:true}
+    assert.deepEqual(E.restore(JSON.parse(JSON.stringify(chosen))),chosen)
+  }
+})
 test('letter audio finishes in tap order, full word last. Pause cancels stale callbacks',async()=>{
   const started=[],voice=[]
   const context={state:'running',sampleRate:24000,destination:{},createBuffer:()=>({}),
@@ -101,7 +123,7 @@ test('letter audio finishes in tap order, full word last. Pause cancels stale ca
         start(){if(this.buffer.clip){started.push([this.buffer.clip,this.playbackRate.value]);voice.push(this)}}}
     }}
   const env={
-    window:{AudioContext:class{constructor(){return context}},islandPrefs:{sound:true,slow:true}},
+    window:{AudioContext:class{constructor(){return context}},islandPrefs:E.initial()},
     document:{querySelectorAll:()=>[],addEventListener(){}},
     fetch:async url=>({ok:true,arrayBuffer:async()=>({clip:url.split('/')[1].split('.')[0]})}),
     setTimeout:()=>1,clearTimeout(){}
@@ -126,5 +148,14 @@ test('letter audio finishes in tap order, full word last. Pause cancels stale ca
   await tick()
   assert.equal(started.at(-1)[0],'b')
   assert(!api.queued())
+  for(const id of [30,'tale5','seek0']){
+    api.speak(id)
+    await tick()
+    assert.deepEqual(started.at(-1),[String(id),.81])
+  }
+  env.window.islandPrefs.slow=false
+  api.speak(1)
+  await tick()
+  assert.deepEqual(started.at(-1),['1',1])
 })
 

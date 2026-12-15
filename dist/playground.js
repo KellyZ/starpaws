@@ -1,12 +1,12 @@
-/* Real-time toy controls. Letter selection is guided practice, never a test.
-   Tap equivalents and an unhurried last row work without a steady drag. */
+/* Letter selection is guided practice, never a test. All three games can
+   be completed by tapping, with no continuous movements required. */
 const IslandPlayground=ui=>{
   const {world,p,art,act,go,icon,voice,nav,asset,pet,burst,save,later,landStyle,glitter,stage,reduced,release,style}=ui
-  const {lands,collect,clamp}=IslandFables
+  const {lands,collect,pearlRound}=IslandFables
   const {shuffle,letterBank}=IslandEngine
   const {words,range}=IslandWords
   const $=s=>world.querySelector(s)
-  const tips=['把水珠拖到花盆，点一点也可以','手指左右滑，开船去接字母','用手指连星星，一颗颗点也可以']
+  const tips=['把水珠拖到花盆，点一点也可以','点点小伙伴，收集字母珍珠','用手指连星星，一颗颗点也可以']
   let scene=null
   function play(k,j,finish,solo){
     const w=words[j.ids[1]],letters=[...w.en],q=IslandAdventure.scripts[w.id]
@@ -32,7 +32,7 @@ const IslandPlayground=ui=>{
     const hint=()=>{
       if(locked||done)return
       covered=false;render()
-      tip.textContent='现在找 '+next()+'　'+(k===1?'把小船划到它下面':k===0?'给花朵喝水':'点亮星星')
+      tip.textContent=k===1?'点一点发光的 '+next()+' 珍珠！':'现在找 '+next()+'　'+(k===0?'给花朵喝水':'点亮星星')
       for(const el of area.querySelectorAll('[data-char]'))el.classList.toggle('lit-up',!el.disabled&&el.dataset.char===next())
     }
     const end=()=>{
@@ -46,7 +46,7 @@ const IslandPlayground=ui=>{
       area.querySelectorAll('.lit-up').forEach(e=>e.classList.remove('lit-up'))
       burst($('.sky-model'),12)
       area.insertAdjacentHTML('beforeend',go('take','primary next-toy',solo?'太棒了！':'送出爱心 '+icon('heart')))
-      const delay=k===2?2700:2250
+      const delay=k===0?2250:2800
       let voiced=false,shown=false
       const advance=()=>{if(voiced&&shown&&area.isConnected)end()}
       media.enqueue(w.id,()=>{voiced=true;media.fx('star');advance()})
@@ -81,10 +81,10 @@ const IslandPlayground=ui=>{
     release(()=>{stops.forEach(fn=>fn());scene=null;ended=true})
     media.preload([w.id,...p.keyVoice?new Set(letters):[]])
     media.speak(w.id)
-    ;[garden,sail,stars][k](ctl)
+    ;[garden,pearls,stars][k](ctl)
     if(j.step>=letters.length)win()
-    else if(remembered)later(()=>{
-      if(bad||done||!active()||area.querySelector('.lit-up'))return
+    else if(remembered&&k!==1)later(()=>{
+      if(bad||!ctl.active()||area.querySelector('.lit-up'))return
       covered=true;render();tip.textContent='这个词你会写，试着记一记！点「帮帮我」就能看到'
     },2600)
   }
@@ -170,77 +170,97 @@ const IslandPlayground=ui=>{
     if(j.step===letters.length)area.classList.add('flowered')
   }
 
-  function sail({area,w,j,letters,next,take,tip,active,stop}){
-    area.innerHTML=`<div class="ripples">${range(14).map(i=>`<i style="left:${6+i*6.8}%;animation-delay:${-i*.71}s"></i>`).join('')}</div>
-      <div class="wave"></div><div class="raft"><div class="wake"></div>${art(pet().img,'sailor')}${art('skiff','skiff')}</div>`
-    const boat=$('.raft'),wave=$('.wave'),lanes=[20,50,80]
-    let frame,then=0,time=0,x=50,goal=50,target=-1,steered=false,rolling=false,tried=-1
-    const still=reduced()
-    const place=()=>{
-      boat.style.left=x+'%'
-      boat.style.setProperty('--lean',clamp((goal-x)*.65,-12,12)+'deg')
+  // The friends peek out of six pools. Only a successful tap changes the
+  // line-up, so a child can keep looking at a letter for as long as needed.
+  function pearls({area,j,letters,next,take,hint,tip,active,stop}){
+    const still=reduced(),pause=still?175:485
+    const at=i=>style([23,50,77][i%3],i<3?24:74)
+    const face=i=>`<i class="pearl-face pal-${i}" aria-hidden="true"></i>`
+    area.innerHTML='<div class="pearl-pond"></div>'
+    const pond=$('.pearl-pond')
+    const pools=range(6).map(i=>`<div class="pearl-pool" aria-hidden="true" ${at(i)}><i></i><i></i><i></i></div>`).join('')
+    function celebrate(){
+      // This also renders when an interrupted story resumes on its last bead.
+      const chain=letters.map((c,i)=>{
+        const d=i-(letters.length-1)/2
+        return `<b style="--lift:${(d*d*.10).toFixed(2)}em;--slant:${-d*9}deg">${c}</b>`
+      }).join('')
+      pond.innerHTML=`<div class="pearl-party">
+        ${face(0)}${face(2)}${art(pet().img,'pearl-host')}${face(1)}
+        <div class="pearl-chain" lang="en">${chain}</div>
+      </div>`
+      burst($('.pearl-host'),14)
     }
-    const spawn=()=>{
-      if(!next())return
-      const decoys=shuffle([...letterBank(w)].filter(c=>c!==next())).slice(0,2)
-      target=shuffle([0,1,2].filter(i=>Math.abs(lanes[i]-x)>12))[0]
-      decoys.splice(target,0,next())
-      wave.innerHTML=decoys.map((c,i)=>token('floatie',c,i,style(lanes[i],50),`<b>${c}</b>`)).join('')
-      tried=-1;steered=false;time=0;rolling=false
-      wave.style.top=still?'48%':'9%'
+    function show(previous=-1,keepFocus=false){
+      if(!next())return celebrate()
+      const round=pearlRound(j,previous)
+      pond.innerHTML=pools+round.map(({pool,pal,char})=>
+        token('pearl-pal',char,pool,at(pool),`<span class="peek">${face(pal)}</span>
+          <b class="pearl-ball" lang="en">${char}</b>`)).join('')
+      tip.textContent=letters[j.step-1]===next()?'还有一个 '+next()+'，再找找看！':'谁拿着 '+next()+'？点点它！'
+      if(keepFocus)pond.querySelector('.pearl-pal')?.focus({preventScroll:true})
+      const step=j.step
+      later(()=>{
+        if(active()&&j.step===step&&!pond.querySelector('.lit-up'))hint()
+      },8000)
     }
-    const steerTo=e=>{
-      if(!active()||rolling)return
-      const bounds=area.getBoundingClientRect()
-      goal=clamp((e.clientX-bounds.left)/bounds.width*100,11,89)
-      steered=true
+    function deliver(btn){
+      if(still)return
+      const pearl=btn.querySelector('.pearl-ball')
+      const slot=$('.sky-word').children[j.step-1]
+      const a=pearl.getBoundingClientRect(),b=slot.getBoundingClientRect()
+      const dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height/2-a.top-a.height/2
+      if(!pearl.animate)return
+      btn.classList.add('sending')
+      pearl.animate([
+        {transform:'translate(0,0) scale(1)'},
+        {transform:`translate(${dx*.35}px,${dy*.65}px) scale(.94)`,offset:.46},
+        {transform:`translate(${dx}px,${dy}px) scale(.52)`,opacity:1,offset:.91},
+        {transform:`translate(${dx}px,${dy}px) scale(.42)`,opacity:0}
+      ],{duration:425,easing:'ease-in-out',fill:'forwards'})
+      later(()=>{if(slot.isConnected)burst(slot,5)},390)
     }
-    let finger=null
-    area.onpointerdown=e=>{
-      if(e.button||finger!==null||e.target.closest('.next-toy'))return
-      e.preventDefault()
-      finger=e.pointerId;area.setPointerCapture(finger);steerTo(e)
+    function choose(btn,keepFocus=false){
+      if(!btn||!active()||btn.disabled||!pond.contains(btn))return
+      const accepted=take(btn.dataset.char,btn,result=>{
+        deliver(btn)
+        for(const pal of pond.querySelectorAll('.pearl-pal')){
+          pal.disabled=true
+          pal.classList.add(pal===btn?'delighted':'diving')
+        }
+        if(result==='more')tip.textContent='找到 '+btn.dataset.char+' 啦！'
+        later(()=>show(Number(btn.dataset.ix),keepFocus),pause)
+      },pause)
+      if(!accepted){
+        // The distractor dives away. All other choices remain where they were.
+        btn.disabled=true;btn.classList.add('diving')
+        if(keepFocus)pond.querySelector('.pearl-pal:enabled')?.focus({preventScroll:true})
+      }
     }
-    area.onpointermove=e=>{if(e.pointerId===finger)steerTo(e)}
-    area.onpointerup=area.onpointercancel=e=>{if(finger===e.pointerId)finger=null}
+    // A splash on empty water is just play. It never counts as a miss.
     area.onclick=e=>{
-      const b=e.target.closest('.floatie')
-      if(b&&!e.detail){goal=lanes[+b.dataset.ix];steered=true}
+      if(!active())return
+      const btn=e.target.closest('.pearl-pal')
+      if(btn)return choose(btn,e.detail===0)
+      if(e.target!==area||!e.detail)return
+      media.fx('splash')
+      if(still)return
+      const bounds=area.getBoundingClientRect()
+      const drop=document.createElement('i')
+      drop.className='pearl-splash'
+      drop.style.left=(e.clientX-bounds.left)+'px'
+      drop.style.top=(e.clientY-bounds.top)+'px'
+      area.append(drop)
+      later(()=>drop.remove(),660)
     }
     const keys=e=>{
-      if(!['ArrowLeft','ArrowRight'].includes(e.key))return
-      e.preventDefault();steered=true
-      goal=lanes[clamp(Math.round((goal-20)/30)+(e.key==='ArrowLeft'?-1:1),0,2)]
+      if(!active()||e.repeat||e.altKey||e.ctrlKey||e.metaKey||!/^[a-z]$/i.test(e.key))return
+      const btn=pond.querySelector('[data-char="'+e.key.toLowerCase()+'"]:enabled')
+      if(btn){e.preventDefault();choose(btn,true)}
     }
     document.addEventListener('keydown',keys)
-    function animate(now){
-      if(!area.isConnected)return
-      const dt=then?Math.min(56,now-then):0
-      then=now
-      if(active()&&!document.hidden&&!rolling){
-        time+=dt
-        x=still?goal:x+(goal-x)*(1-Math.exp(-dt/88));place()
-        // Bubbles wait within reach. No missed lives or automatic answers.
-        const d=still?1:Math.min(1,time/(steered?1550:2350))
-        wave.style.top=still?'48%':(9+d*47+(d===1?1.2*Math.sin(time/270):0))+'%'
-        if(d===1&&steered){
-          const lane=lanes.findIndex(cx=>Math.abs(x-cx)<12&&Math.abs(goal-cx)<13)
-          if(lane>=0&&lane!==tried){
-            tried=lane
-            const el=wave.children[lane]
-            if(el)take(el.dataset.char,el,()=>{
-              rolling=true;wave.classList.add('clearing')
-              burst(boat,9)
-              later(()=>{wave.classList.remove('clearing');wave.replaceChildren();spawn()},420)
-            },0)
-            if(lane!==target)tip.textContent='靠近 '+next()+' 的下方就能捞到它'
-          }
-        }
-      }
-      if(next())frame=requestAnimationFrame(animate)
-    }
-    place();spawn();frame=requestAnimationFrame(animate)
-    stop(()=>{cancelAnimationFrame(frame);document.removeEventListener('keydown',keys)})
+    stop(()=>document.removeEventListener('keydown',keys))
+    show()
   }
 
   // Consecutive letters live on a hand-plotted constellation. Filling in the

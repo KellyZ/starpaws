@@ -15,6 +15,7 @@ const IslandExpedition=host=>{
   const back=(id='home',title='回地图')=>act(id,'round atlas-back',icon('back'),title)
   const stamp=s=>`<span class="zone-tag">${s}</span>`
   const landStyle=z=>`<div class="biome" style="background-image:url('${asset(lands[z].bg)}')"></div>`
+  const toyArt=(img,cls='')=>img==='pearl-pals'?`<i aria-hidden="true" class="pearl-icon ${cls}"></i>`:art(img,cls)
   const nav=(title,tools='',exit='home',who='')=>`<div class="map-top expedition-top">
     <div class="tools">${back(exit,exit==='home'?'回地图':'返回')}${who}${stamp(title)}</div>
     <div class="tools">${tools}${soundButton()}</div></div>`
@@ -190,12 +191,12 @@ const IslandExpedition=host=>{
     const btn=(part,img,x,y,s,name,cls='')=>{
       const done=ready(part)
       return go('part:'+part,'zone-object '+cls+(done?' ticked':need===part?' advised':''),
-      art(img,'zone-prop')+`<span>${done?icon('check'):''}${name}</span>${(!j&&part===2)||need===part?'<i class="new-mark">!</i>':''}`,
+      toyArt(img,'zone-prop')+`<span>${done?icon('check'):''}${name}</span>${(!j&&part===2)||need===part?'<i class="new-mark">!</i>':''}`,
       name+(done?'，已完成':''),style(x,y,'--s:'+s))
     }
     const crops=r.plants.map((v,i)=>go('crop:'+i,'zone-crop',art('flora'+(v+z*3)),garden[v+z*3],style(...gardens[i],'--s:'+(i===0||i===3?11:8.7)))).join('')
     const hide=secrets[z].map(([x,y],i)=>go('discover:'+i,'hidden-place'+(r.discoveries.includes(i)?' visited':''),`${z===0&&i===0?art('charm8','tiny-wing'):''}<i></i>`,'寻找风景里藏着的秘密 '+(i+1),style(x,y))).join('')
-    const subtitle=j?['跟我去找'+words[j.ids[0]].zh+'！',['给种子浇点水吧！','和我一起开船吧！','一起点亮星空吧！'][z],'去帮帮'+l.guide+'吧！'][need]:'去听听'+l.guide+'的故事吧！'
+    const subtitle=j?['跟我去找'+words[j.ids[0]].zh+'！',['给种子浇点水吧！','和小章鱼一起找珍珠吧！','一起点亮星空吧！'][z],'去帮帮'+l.guide+'吧！'][need]:'去听听'+l.guide+'的故事吧！'
     const clue=j?F.maskCount(j.mask)+' / 3 · '+(n>=5?'新来信':task.title):n>=5?'收到新来信':'第 '+(n+1)+' 话 · '+task.title
     const next=j?'part:'+need:'part:2'
     const fly=n>=3?go('fly','zone-object sky-gate',art('charm3','zone-prop')+'<span>'+(r.flight?'继续飞':n>=5?'彩虹飞行':'去飞行')+'</span>','去飞行',style(68,78,'--s:10.4')):''
@@ -429,10 +430,10 @@ const IslandExpedition=host=>{
     burst($('.delivery'),16);media.speak('call1')
   }
   function games(){
-    const items=[['free:0','can','浇水开花'],['free:1','skiff','驾船捞字'],['free:2','scope','连星画'],
+    const items=[...lands.map(l=>['free:'+l.z,l.tool,l.game]),
       ['music','decor3','音乐会'],['draw','charm7','画画'],['pairs','chest','翻翻乐']]
     pop('随心玩',`<div class="scroll"><div class="toy-list">
-      ${items.map(([key,img,title])=>go(key,'toy',art(img)+title)).join('')}
+      ${items.map(([key,img,title])=>go(key,'toy',toyArt(img)+title)).join('')}
       </div><p class="fine">可以随时回来。岛上的故事会留在原地等你。</p></div>`,'options')
   }
   function freeGame(k){

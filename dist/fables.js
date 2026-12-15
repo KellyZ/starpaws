@@ -3,7 +3,7 @@
 const IslandFables=(({words,range,partners},E)=>{
   const lands=[
     ['vale','花铃谷','fawn','小鹿露露','啾啾','花瓣鸟','can','浇水开花','野花','草叶','嫩芽'],
-    ['cove','珍珠湾','otter','水獭波波','泡芙','珍珠海豹','skiff','驾船捞字','沙滩','浪花','海星'],
+    ['cove','珍珠湾','otter','水獭波波','泡芙','珍珠海豹','pearl-pals','珍珠躲猫猫','沙滩','浪花','海星'],
     ['luna','月光原','owl','猫头鹰星星','糖豆','星夜飞蝠','scope','连星画','星园','月光','星光']
   ].map(([bg,name,host,guide,nick,animal,tool,game,garden,nature,glow],z)=>
       ({bg,name,host,guide,nick,animal,tool,game,garden,nature,glow,z}))
@@ -24,7 +24,7 @@ const IslandFables=(({words,range,partners},E)=>{
     [[35,22,31],'奇怪的野餐','Is that a red berry?','野餐篮里有个小红果。先别吃，快看看它是什么。','它是颗小小的种子，种下就会开花！'],
     [[44,19,33],'草丛里的尾巴','I see a long tail.','草丛后面有条长尾巴。到底是谁来捉迷藏啦？','是小狮子！它还带来了舞会请柬。'],
     [[3,38,7],'春天的舞会','Let’s dance together!','找出连衣裙，给舞场洒上粉色花瓣。让两个好朋友牵起手！','第一支舞，留给陪我长大的你。'],
-    [[41,1,15],'海上漂来的蛋','The dog found a blue egg!','小狗捞起一颗蓝色的蛋。开船接它回来，再打开小屋的门。','啪！小海豹顶着蛋壳出海啦。'],
+    [[41,1,15],'海上漂来的蛋','The dog found a blue egg!','小狗捞起一颗蓝色的蛋。找齐珍珠上的字母，再打开小屋的门。','啪！小海豹顶着蛋壳出海啦。'],
     [[8,18,28],'摇摇晃晃的小船','Let’s sit down!','小船摇啊摇。找把椅子坐稳，让晃来晃去的腿歇会儿。','坐稳啦。快看，远处有一座彩色的小岛！'],
     [[4,2,5],'谁的小水手服','Is this his shirt?','小水手要去远航。请找出衬衫、黑色纽扣和他的包。','打扮好啦，下一站去珊瑚礁！'],
     [[13,20,27],'珊瑚救援队','Let’s clean the beach!','找找垃圾桶，划上短短的船桨，挥动手臂来帮忙。','沙滩变干净了，珊瑚又在发光！'],
@@ -173,6 +173,21 @@ const IslandFables=(({words,range,partners},E)=>{
     if(token!==sequence[j.step])return 'miss'
     return ++j.step===sequence.length?'win':'more'
   }
+  // Three friends in six pools, one in each column. They stay until the child
+  // finds the pearl. Never put the next answer under the finger that just tapped.
+  function pearlRound(j,previous=-1,rand=Math.random){
+    const w=words[j.ids[1]],answer=w.en[j.step]
+    if(!answer||w.sentence)return []
+    const companions=E.shuffle([0,1,2],rand)
+    const pattern=1+Math.floor(rand()*6)
+    const pools=companions.map((_,col)=>col+((pattern>>col)&1)*3)
+    const target=E.shuffle(pools.filter(pool=>pool!==previous),rand)[0]
+    const bank=E.letterBank(w,rand)
+    const other=E.shuffle([...bank].filter(c=>!w.en.includes(c)),rand)
+    const fromWord=E.shuffle([...new Set(w.en)].filter(c=>c!==answer),rand)[0]
+    const decoys=E.shuffle([fromWord||other[1],other[0]],rand)
+    return pools.map((pool,i)=>({pool,pal:companions[i],char:pool===target?answer:decoys.pop()}))
+  }
   function photoOpen(g,i){
     const s=scenes[i]
     return !!s&&g.trails[s.z].count>=1+2*s.tier
@@ -212,7 +227,7 @@ const IslandFables=(({words,range,partners},E)=>{
   }
   return {lands,garden,objects,stories,hidden,phrases,index,initial,prepare,owned,count,hatch,phase,
           models,shades,scenes,photoOpen,photoSeries,cast,photograph,
-          friend,maskCount,offered,begin,settle,mail,noteDiscovery,collect,place,clamp}
+          friend,maskCount,offered,begin,settle,mail,noteDiscovery,collect,pearlRound,place,clamp}
 })(typeof IslandWords!=='undefined'?IslandWords:require('./words.js'),typeof IslandEngine!=='undefined'?IslandEngine:require('./engine.js'))
 if(typeof module!=='undefined')module.exports=IslandFables
 else window.IslandFables=IslandFables

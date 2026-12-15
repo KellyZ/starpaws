@@ -62,6 +62,60 @@ test('wrong droplets, repeated letters, key order and saved partial routes',()=>
     assert([4,5].includes(bank.length-needed.length))
   }
 })
+test('pearl hide-and-seek always offers a reachable answer, including every repeated letter',()=>{
+  let seed=42
+  const random=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296)
+  const all=W.words.filter(w=>!w.sentence)
+  assert.equal(all.length,40)
+  const visited=new Set()
+  for(const w of all){
+    const j={ids:[0,w.id,0],step:0}
+    let previous=-1
+    for(const [i,letter] of [...w.en].entries()){
+      const options=F.pearlRound(j,previous,random)
+      assert.equal(j.step,i)
+      assert.equal(options.length,3)
+      assert.deepEqual(sorted(options.map(x=>x.pal)),[0,1,2])
+      assert.deepEqual(options.map(x=>x.pool%3),[0,1,2])
+      assert(options.some(x=>x.pool<3)&&options.some(x=>x.pool>=3))
+      assert.equal(new Set(options.map(x=>x.char)).size,3)
+      assert.equal(options.filter(x=>x.char===letter).length,1)
+      for(const option of options){
+        assert.match(option.char,/^[a-z]$/)
+        if(option.char===letter)continue
+        assert.equal(F.collect(j,option.char),'miss')
+        assert.equal(j.step,i)
+      }
+      const answer=options.find(x=>x.char===letter)
+      assert.notEqual(answer.pool,previous)
+      visited.add(answer.pool)
+      previous=answer.pool
+      assert.equal(F.collect(j,letter),i===w.en.length-1?'win':'more')
+    }
+    assert.deepEqual(F.pearlRound(j),[])
+  }
+  assert.deepEqual(sorted([...visited]),W.range(6))
+})
+test('a saved boat turn resumes at the next pearl and earns exactly one task heart',()=>{
+  let p=fresh()
+  const old=begin(p,1)
+  assert.equal(W.words[old.ids[1]].en,'blue')
+  old.step=1
+  p=E.restore(JSON.parse(JSON.stringify(p)))
+  const j=F.prepare(p).trails[1].job
+  assert.equal(j.step,1)
+  for(const letter of 'lue'){
+    const choice=F.pearlRound(j).find(x=>x.char===letter)
+    assert(choice)
+    F.collect(j,choice.char)
+  }
+  assert.equal(F.settle(p,1,1),true)
+  assert.equal(F.settle(p,1,1),false)
+  assert.equal(j.mask,2)
+  assert.deepEqual(p.records,{})
+  assert.equal(p.stars,0)
+  assert.equal(F.lands[1].game,'珍珠躲猫猫')
+})
 test('all 15 stories work in arbitrary order, with exactly one award and no false spelling credit',()=>{
   let p=fresh()
   for(let cycle=0;cycle<5;cycle++){

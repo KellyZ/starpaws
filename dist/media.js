@@ -119,6 +119,7 @@ const media = (() => {
     o.connect(g);g.connect(context.destination);o.start(t);o.stop(t+length+.02)
   }
   function fx(type,n=0){
+    if(type==='splash'){note(535,0,.028,.13);note(790,.056,.037,.18);return}
     const tune={tap:[580],key:[402+n*12],pop:[523,587,659,784,880,1046][n%6],
       win:[659,784,988,1318],retry:[494,392],star:[784,987,1175],
       chest:[523,659,784,1046,1318,1568],pet:[880,1175,987],finish:[523,659,784,987,1046]}

@@ -44,9 +44,7 @@ const svg={
 const icon=(name,cls='')=>`<svg class="icon ${cls}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">${svg[name]}</svg>`
 let p=E.initial(),persistent=true,view='map',timer,toastTimer,afterClose=null
 try{
-  const saved=JSON.parse(localStorage.getItem(key))
-  if(saved?.version===1) Object.assign(p,saved)
-  if(!partners[p.pet]||!Array.isArray(p.best)||!p.records||!Array.isArray(p.history))p=E.initial()
+  p=E.restore(JSON.parse(localStorage.getItem(key)))
 }catch{persistent=false}
 window.islandPrefs=p
 const pet=()=>partners[p.pet]
@@ -473,7 +471,7 @@ function clue(w,t){
       ${art(pet().img,'mini-helper')}
       <div class="prompt">
         ${s().clue==='both'?picture(w):''}
-        <h2>${text}</h2>${s().clue==='zh'?'':speakButton(w.id)+act('slow','slow','慢听','慢速朗读')}
+        <h2>${text}</h2>${s().clue==='zh'?'':speakButton(w.id)+act('slow','slow',p.slow?'原速':'慢听',p.slow?'原速朗读一次':'慢速朗读一次')}
       </div>
       ${!t.face&&!byHand()?act('hint','tip',art('wand')+'提示','看看答案，这题记为练习'):'<span class="tip-space"></span>'}
     </div>`
@@ -676,7 +674,7 @@ function celebrate(summary){
 function settings(){
   const opts=[
     ['sound','游戏声音','朗读、音效和音乐'],
-    ['slow','慢速朗读','把示范音读慢一点'],
+    ['slow','慢速朗读','单词和句子慢慢读，字母保持原速'],
     ['keyVoice','读出字母','每次点字母都读一遍'],
     ['compact','精简字母键','按字母表排列，多放 4～5 个字母。关闭可用 26 键'],
     ...p.compact?[]:[['alpha','ABC 字母顺序',p.alpha?'关闭后使用 QWERTY 排列':'开启后按字母表排列']],
@@ -703,7 +701,7 @@ function preference(k){
     }
     if(k==='music'&&p.music)p.sound=true
     if(k==='music')media.music()
-    if(k==='slow')media.speak(0)
+    if(k==='slow'){p.speedChosen=true;media.speak(0)}
   }
   save();settings();$('.scroll').scrollTop=y
 }
@@ -974,7 +972,7 @@ document.addEventListener('click',ev=>{
     case 'quiz':s().phase='quiz';turn();break
     case 'key':typeKey(v);break
     case 'hint':hint();break
-    case 'slow':media.speak(word().id,true,true);break
+    case 'slow':media.speak(word().id,!p.slow,true);break
     case 'submit':judge();break
     case 'unknown':judge('wrong');break
     case 'next':advance();break
@@ -1023,7 +1021,7 @@ window.addEventListener('storage',event=>{
   if(event.key!==key||!event.newValue)return
   try{
     const data=JSON.parse(event.newValue)
-    if(data.version===1){Object.assign(p,data);home();toast('进度在另一个页面更新了')}
+    if(data.version===1){Object.assign(p,E.restore(data));home();toast('进度在另一个页面更新了')}
   }catch{}
 })
 home()

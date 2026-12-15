@@ -2,9 +2,19 @@
 const IslandEngine = (({words,levels,partners,lesson,range})=>{
   const initial = () => ({
     version: 1, stars: 0, pet: 0, best: Array(7).fill(0), extraBest: [0,0], streak: 0, day: '',
-    sound: true, slow: false, keyVoice:false, alpha:true, compact:true, music:false,
+    sound: true, slow: true, speedChosen:false, keyVoice:false, alpha:true, compact:true, music:false,
     records: {}, history: [], active:null, snacks:0, care: Array(6).fill(0)
   })
+  // Earlier saves always wrote slow:false, even when the switch was never
+  // touched. Adopt the new default until a choice is made in the new settings.
+  function restore(saved){
+    const p=initial()
+    if(saved?.version!==p.version)return p
+    Object.assign(p,saved)
+    if(!partners[p.pet]||!Array.isArray(p.best)||!p.records||!Array.isArray(p.history))return initial()
+    if(saved.speedChosen!==true||typeof saved.slow!=='boolean')p.slow=true
+    return p
+  }
   const stats = () => ({
     played:0, correct:0, slips:0, row:0, due:0, last:0, retry:false, miss:'',
     hand:0, handOK:0, hints:0, puzzles:0
@@ -172,6 +182,6 @@ const IslandEngine = (({words,levels,partners,lesson,range})=>{
     if(!sentence && i>0 && en[i]===en[i-1]) return '这里有两个 '+en[i]+' 哦'
     return '看看第 '+(i+1)+' 格'
   }
-  return {initial, shuffle, letterBank, keyRows, stateOf, pick, needing, recommend, parts, scramble, makeRound, mark, brief, finish, compare}
+  return {initial, restore, shuffle, letterBank, keyRows, stateOf, pick, needing, recommend, parts, scramble, makeRound, mark, brief, finish, compare}
 })(typeof IslandWords!=='undefined'? IslandWords:require('./words.js'))
 if(typeof module!=='undefined') module.exports=IslandEngine
