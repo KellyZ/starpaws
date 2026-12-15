@@ -1,0 +1,27 @@
+/* Keep the install/status button on the map and off the play field. */
+#offline-chip{display:none}
+@media(orientation:landscape){
+  #world.map~#offline-chip{
+    position:fixed;top:calc(var(--tip) + var(--round)*1.42 + 8px);left:var(--pad);
+    display:flex;gap:.4em;min-height:44px;padding:.35em .9em .35em .7em;
+    background:linear-gradient(white 35%,#fff2d7);border:3px solid white;border-radius:32px;
+    font-size:clamp(14px,1.48vw,19px);font-weight:800;color:var(--teal);
+    box-shadow:0 2px 0 #d89248,0 3px 7px var(--shadow);z-index:3
+  }
+}
+#world.map~#offline-chip:not([data-state=ready]){color:var(--caramel)}
+#world.map~#offline-chip[data-state=failed]{color:var(--berry)}
+#offline-chip svg,#offline-guide svg{width:1.35em;height:1.35em;vertical-align:text-bottom}
+#offline-guide [hidden]{display:none}
+#offline-guide .scroll{padding:.35rem}
+#offline-guide .offline-summary{display:flex;align-items:center;gap:16px;padding:12px 14px;border-radius:20px;background:var(--foam);margin-bottom:1em}
+#offline-guide .offline-summary img{width:clamp(56px,9vh,90px);border-radius:24%}
+#offline-guide strong{display:block;color:var(--teal);font-size:1.2rem;margin-bottom:.2em}
+#offline-guide[data-state=failed] strong{color:var(--berry)}
+#offline-guide ol{padding-left:1.5em;margin:.45rem 0}
+#offline-guide .offline-steps{font-size:clamp(16px,1.62vw,21px);line-height:1.6}
+#offline-guide li+li{margin-top:.45em}
+#offline-guide li::marker,#offline-guide b,#offline-guide li svg{color:var(--berry);font-weight:800}
+@media(max-height:525px) and (orientation:landscape){
+  #world.map~#offline-chip{top:82px;min-height:38px}
+}

@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "lang": "zh-CN",
+  "name": "星语萌宠岛",
+  "short_name": "星语萌宠岛",
+  "description": "和奶糖一起听英文、拼泡泡、练默写，解锁六只萌宠。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#81d3ff",
+  "theme_color": "#81d3ff",
+  "categories": ["education", "games"],
+  "icons": [
+    {"src":"art/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"art/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}
+  ]
+}
